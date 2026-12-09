@@ -31,6 +31,15 @@
   box-sizing: border-box;
 }
 
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+
 body {
   margin: 0;
   font-family: "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
@@ -1882,19 +1891,34 @@ select {
 
 @media (max-width: 1060px) {
   .monthly-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .annual-months-grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 768px) {
+  html,
+  body {
+    touch-action: pan-y;
+    overflow-x: hidden;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
+
+  /* iOS Safariでinputタップ時の自動ズーム（横揺れの原因）を防止 */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
   .mobile-only {
     display: block;
   }
@@ -1908,7 +1932,23 @@ select {
   }
 
   .container {
+    width: 100%;
+    max-width: 100%;
     padding: 0 8px;
+    overflow-x: hidden;
+  }
+
+  .main-content,
+  .monthly-layout,
+  .calendar-section,
+  .monthly-sidebar,
+  .card,
+  .mobile-hero-card,
+  .annual-section {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
   }
 
   .main-content {
@@ -2030,13 +2070,8 @@ select {
     display: flex;
     align-items: center;
     gap: 4px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .mh-pills::-webkit-scrollbar {
-    display: none;
+    flex-wrap: wrap;
+    overflow-x: hidden;
   }
 
   .mh-pill {
@@ -2048,7 +2083,6 @@ select {
     cursor: pointer;
     line-height: 1.35;
     white-space: nowrap;
-    flex-shrink: 0;
   }
 
   .mh-pill-wage {
@@ -2088,39 +2122,41 @@ select {
     font-weight: 900;
   }
 
-  /* Horizontal Scrollable Month Strip (Ultra-Compact ~32px) */
+  /* Month Strip: 6x2 Grid (No Horizontal Scroll) */
   .month-tabs-wrapper {
-    margin: 0 -8px;
-    padding: 0 8px 1px;
-    scrollbar-width: none;
-  }
-
-  .month-tabs-wrapper::-webkit-scrollbar {
-    display: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    overflow-x: hidden;
   }
 
   .month-tabs {
-    display: flex;
-    gap: 4px;
-    width: max-content;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 3px;
+    width: 100%;
   }
 
   .month-tab {
-    min-width: 48px;
-    padding: 3px 6px;
-    border-radius: 7px;
-    flex-shrink: 0;
+    min-width: 0;
+    padding: 3px 2px;
+    border-radius: 6px;
     gap: 0;
+    overflow: hidden;
   }
 
   .month-tab-label {
-    font-size: 0.66rem;
-    line-height: 1.25;
+    font-size: 0.62rem;
+    line-height: 1.2;
   }
 
   .month-tab-sub {
-    font-size: 0.54rem;
-    line-height: 1.2;
+    font-size: 0.5rem;
+    line-height: 1.15;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* Cards & Calendar Section on Mobile (Zero-Scroll Fit) */
@@ -2151,12 +2187,13 @@ select {
     font-size: 0.64rem;
   }
 
-  /* Horizontal Swipeable Stamp Bar (Single-Line ~30px) */
+  /* Stamp Bar: 5x2 Grid (No Horizontal Scroll) */
   .stamp-bar {
-    padding: 4px 6px;
+    padding: 4px 5px;
     margin-bottom: 4px;
     background: var(--surface-subtle);
     border-radius: 7px;
+    overflow-x: hidden;
   }
 
   .stamp-bar-header {
@@ -2164,25 +2201,24 @@ select {
   }
 
   .stamp-buttons {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding-bottom: 0;
-    gap: 4px;
-  }
-
-  .stamp-buttons::-webkit-scrollbar {
-    display: none;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+    width: 100%;
+    overflow-x: hidden;
   }
 
   .stamp-btn {
-    flex-shrink: 0;
-    padding: 3px 6px;
-    font-size: 0.64rem;
-    gap: 3px;
+    min-width: 0;
+    width: 100%;
+    justify-content: center;
+    padding: 3px 2px;
+    font-size: 0.6rem;
+    gap: 2px;
     border-radius: 5px;
     border-width: 1px;
+    overflow: hidden;
+    white-space: nowrap;
   }
 
   .stamp-btn .stamp-time {
@@ -2190,7 +2226,7 @@ select {
   }
 
   .stamp-btn .shift-pill {
-    font-size: 0.62rem;
+    font-size: 0.6rem;
     padding: 1px 4px;
   }
 
@@ -2218,14 +2254,18 @@ select {
   }
 
   .calendar-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 2px;
+    width: 100%;
   }
 
   .cal-cell,
   .cal-cell.empty {
-    min-height: 41px;
+    min-width: 0;
+    min-height: 38px;
     padding: 2px;
     border-radius: 5px;
+    overflow: hidden;
   }
 
   .cal-day-top {
@@ -2334,9 +2374,10 @@ select {
   }
 
   .quick-config-card .input-with-unit input,
-  .quick-config-card .field input {
-    padding: 4px 7px;
-    font-size: 0.76rem;
+  .quick-config-card .field input,
+  .actual-pay-box .input-with-unit input {
+    padding: 3px 7px;
+    height: 32px;
   }
 
   .quick-config-card .unit-text {
@@ -2422,19 +2463,23 @@ select {
   }
 
   .kpi-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
 
   .annual-months-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+  }
+
+  .ref-table-wrap {
+    overflow-x: hidden;
   }
 
   /* Fixed Bottom Tab Navigation Bar (Ultra-Compact ~46px) */
   .mobile-bottom-nav {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     position: fixed;
     left: 0;
     right: 0;
@@ -2482,11 +2527,17 @@ select {
   }
 
   .modal:not(.confirm-modal) {
+    width: 100%;
     max-width: 100%;
     max-height: 90vh;
     border-radius: 20px 20px 0 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
+    overflow-x: hidden;
     animation: sheet-slide-up 0.2s ease-out;
+  }
+
+  .modal-body {
+    overflow-x: hidden;
   }
 
   @keyframes sheet-slide-up {
@@ -2525,12 +2576,23 @@ select {
   }
 
   .modal-preset-grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
   }
 
   .preset-add-btn {
-    padding: 6px;
+    min-width: 0;
+    overflow: hidden;
+    padding: 5px;
+  }
+
+  .transport-route-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
+  .field-grow,
+  .field-memo {
+    min-width: 0;
   }
 
   .preset-add-time {

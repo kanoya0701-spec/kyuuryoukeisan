@@ -1197,14 +1197,14 @@
     els.stampButtons.innerHTML = "";
 
     const items = [
-      { id: "detail", label: "詳細・任意時間", sub: "時給・交通費変更も可" },
+      { id: "detail", label: "詳細・任意時間", mobileLabel: "詳細", sub: "時給・交通費変更も可" },
       ...FIXED_SHIFTS.map((s) => ({
         id: s.id,
         label: s.name,
         sub: `${s.start}〜${s.end}`,
         colorClass: s.colorClass,
       })),
-      { id: "erase", label: "1件削除", sub: "クリックで消去" },
+      { id: "erase", label: "1件削除", mobileLabel: "削除", sub: "クリックで消去" },
     ];
 
     for (const item of items) {
@@ -1217,8 +1217,10 @@
           <span class="stamp-time">${item.sub}</span>
         `;
       } else {
+        const icon = item.id === "detail" ? "✎" : "⌫";
         btn.innerHTML = `
-          <span>${item.id === "detail" ? "✎" : "⌫"} ${item.label}</span>
+          <span class="cal-tag-desktop">${icon} ${item.label}</span>
+          <span class="cal-tag-mobile">${icon}${item.mobileLabel || item.label}</span>
           <span class="stamp-time">${item.sub}</span>
         `;
       }
