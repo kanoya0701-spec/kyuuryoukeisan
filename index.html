@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>バイト給料計算・シフト管理（12月〜翌11月 年間集計対応）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">¥</div>
+        <div>
+          <h1 class="brand-title">バイト給料計算ツール</h1>
+          <p class="brand-subtitle">固定・任意シフト／任意時給・4月昇給／交通費（津田沼ー船橋 往復等）／年間集計対応</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="period-switcher" aria-label="集計年度切替">
+          <button type="button" id="prevPeriodBtn" class="icon-btn" title="前の集計年へ">◀</button>
+          <div class="period-display">
+            <span class="period-caption">集計期間（12月〜翌11月）</span>
+            <strong id="periodLabel">2026年12月 〜 2027年11月</strong>
+          </div>
+          <button type="button" id="nextPeriodBtn" class="icon-btn" title="次の集計年へ">▶</button>
+        </div>
+        <span class="sync-badge synced" id="syncStatusBadge" title="ブラウザ自動保存">💾 自動保存済</span>
+        <button type="button" id="openSettingsBtn" class="secondary-btn">⚙ 設定・データ管理</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- スマホ専用：今月の総支給ヒーローサマリーカード (Figma Mobile 01) -->
+    <section class="mobile-hero-card mobile-only" id="mobileHeroCard" aria-label="今月の支給見込サマリー">
+      <div class="mh-top">
+        <span class="mh-title" id="mobileHeroTitle">2026年12月 総支給見込</span>
+        <span class="mh-meta" id="mobileHeroMeta">0日(0回) / 0時間00分</span>
+      </div>
+      <div class="mh-mid">
+        <strong class="mh-total" id="mobileHeroTotal">¥0</strong>
+        <div class="mh-breakdown">
+          <span class="mh-wage" id="mobileHeroWage">給与: ¥0</span>
+          <span class="mh-transport" id="mobileHeroTransport">交通費: ¥0</span>
+        </div>
+      </div>
+      <div class="mh-pills">
+        <button type="button" class="mh-pill mh-pill-wage" id="mobileHeroWagePill">時給 ¥1,650</button>
+        <button type="button" class="mh-pill mh-pill-prem" id="mobileHeroPremPill">割増 ON</button>
+        <button type="button" class="mh-pill mh-pill-tr" id="mobileHeroTrPill">津田沼ー船橋 ¥398</button>
+        <span class="mh-pill mh-pill-ot" id="mobileHeroOtPill" hidden>超勤 0分</span>
+        <button type="button" class="mh-pill mh-pill-actual unset" id="mobileHeroActualPill">＋実額入力</button>
+      </div>
+    </section>
+
+    <!-- スマホ専用：年間集計タブ用の期間切替＆CSVバー (Figma Mobile 03) -->
+    <div class="mobile-annual-bar mobile-only" id="mobileAnnualBar">
+      <div class="btn-row" style="align-items:center; gap:6px;">
+        <button type="button" id="mobilePrevPeriodBtn" class="icon-btn" aria-label="前の集計年">◀</button>
+        <span class="mobile-annual-bar-title" id="mobilePeriodLabel">2026/12〜2027/11</span>
+        <button type="button" id="mobileNextPeriodBtn" class="icon-btn" aria-label="次の集計年">▶</button>
+      </div>
+      <button type="button" id="mobileExportCsvBtn" class="secondary-btn btn-sm">📊 CSV出力</button>
+    </div>
+
+    <!-- 年間集計セクション (12月〜翌年11月) -->
+    <section class="card annual-section" aria-labelledby="annualHeading">
+      <div class="section-header">
+        <div>
+          <span class="badge badge-primary">年間集計（12月〜翌年11月）</span>
+          <h2 id="annualHeading" class="section-title">
+            <span id="annualTitlePeriod">2026年12月〜2027年11月</span> の年間サマリー
+          </h2>
+        </div>
+        <button type="button" id="toggleAnnualDetailBtn" class="text-btn" aria-expanded="true">
+          月別一覧を折りたたむ ▲
+        </button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-highlight">
+          <span class="kpi-label">年間総支給額（給与＋交通費）</span>
+          <div class="kpi-value" id="annualTotalPay">¥0</div>
+          <span class="kpi-sub" id="annualPayBreakdown">給与: ¥0 ／ 交通費: ¥0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">年間給与のみ ／ 基本時給</span>
+          <div class="kpi-value" id="annualWageOnlyPay">¥0</div>
+          <span class="kpi-sub" id="annualWageNote">基本時給 1,650円（4/1〜 1,700円）</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">年間労働時間・交通費合計</span>
+          <div class="kpi-value" id="annualTotalHours">0時間00分</div>
+          <span class="kpi-sub" id="annualShiftAndTransport">0日(0回) ／ 交通費計: ¥0</span>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label-row">
+            <span class="kpi-label">年間目標・扶養目安</span>
+            <div class="mini-select-group">
+              <select id="wallIncludeTransportSelect" class="mini-select" aria-label="交通費を含めるか">
+                <option value="wage_only">給与のみ</option>
+                <option value="with_transport">交通費込</option>
+              </select>
+              <select id="targetWallSelect" class="mini-select" aria-label="年間目安金額">
+                <option value="1030000">103万円</option>
+                <option value="1230000" selected>123万円</option>
+                <option value="1300000">130万円</option>
+                <option value="1500000">150万円</option>
+                <option value="1600000">160万円</option>
+              </select>
+            </div>
+          </div>
+          <div class="kpi-value kpi-value-sm" id="wallRemaining">残り ¥1,230,000</div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="wallProgressBar" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="annualDetailContainer" class="annual-detail">
+        <div class="annual-months-grid" id="annualMonthsGrid" aria-label="12ヶ月別集計カード">
+          <!-- JSで12月〜翌11月の12枚のカードを描画 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 月選択タブバー -->
+    <nav class="month-tabs-wrapper" aria-label="月選択タブ">
+      <div class="month-tabs" id="monthTabs">
+        <!-- JSで12月〜翌11月のタブを生成 -->
+      </div>
+    </nav>
+
+    <!-- 月別メインエリア -->
+    <div class="monthly-layout">
+      <!-- 左カラム：カレンダー＆シフト入力 -->
+      <section class="card calendar-section" aria-labelledby="monthlyHeading">
+        <div class="monthly-header">
+          <div>
+            <div class="monthly-badges">
+              <span class="badge badge-accent" id="monthBaseWageBadge">基本時給 1,650円</span>
+              <span class="badge badge-April" id="monthRaiseBadge" hidden>4/1 昇給適用済</span>
+              <span class="badge badge-premium" id="monthPremiumBadge">時間帯割増 ON</span>
+              <span class="badge badge-transport" id="monthTransportBadge">交通費: 津田沼ー船橋 往復398円/回</span>
+            </div>
+            <h2 id="monthlyHeading" class="section-title">2026年12月のシフト・給料</h2>
+          </div>
+          <div class="monthly-header-actions">
+            <button type="button" id="openQuickSimBtn" class="secondary-btn btn-sm">回数で一括追加</button>
+            <button type="button" id="clearMonthBtn" class="danger-ghost-btn btn-sm">この月をクリア</button>
+          </div>
+        </div>
+
+        <!-- スタンプ入力パレット -->
+        <div class="stamp-bar">
+          <div class="stamp-bar-header">
+            <span class="stamp-title">クイック入力スタンプ</span>
+            <span class="stamp-hint" id="stampHintText">スタンプを選んで日付をクリックするとワンタップで追加できます（未選択時は詳細・任意時間編集を開きます）</span>
+          </div>
+          <div class="stamp-buttons" id="stampButtons">
+            <!-- JSで固定シフトスタンプ＆任意時間＆消しゴムを生成 -->
+          </div>
+        </div>
+
+        <!-- ビュー切替（カレンダー / 日別リスト） -->
+        <div class="view-switch-bar">
+          <div class="segmented-control" role="tablist" aria-label="表示形式">
+            <button type="button" class="seg-btn active" data-view="calendar" id="viewCalendarBtn">カレンダー表示</button>
+            <button type="button" class="seg-btn" data-view="list" id="viewListBtn">日別リスト表示</button>
+          </div>
+          <span class="calendar-help">日付をクリックして任意時間の記入・複数シフト編集も可能</span>
+        </div>
+
+        <!-- カレンダーグリッド -->
+        <div id="calendarView">
+          <div class="weekday-header" aria-hidden="true">
+            <div class="wk-sun">日</div>
+            <div>月</div>
+            <div>火</div>
+            <div>水</div>
+            <div>木</div>
+            <div>金</div>
+            <div class="wk-sat">土</div>
+          </div>
+          <div class="calendar-grid" id="calendarGrid">
+            <!-- JSで描画 -->
+          </div>
+        </div>
+
+        <!-- 日別リスト表示 -->
+        <div id="listView" class="day-list-view" hidden>
+          <!-- JSで描画 -->
+        </div>
+      </section>
+
+      <!-- 右カラム：時給・交通費クイック設定 ＆ 月間集計 ＆ 早見表 -->
+      <aside class="monthly-sidebar">
+        <!-- 時給・割増・交通費クイック入力カード -->
+        <section class="card quick-config-card" aria-labelledby="quickConfigTitle">
+          <div class="card-title-row">
+            <h3 id="quickConfigTitle" class="card-title">時給・割増・交通費の設定</h3>
+            <button type="button" id="openWageDetailSettingsBtn" class="text-btn btn-xs">詳細設定</button>
+          </div>
+
+          <div class="quick-config-block">
+            <div class="qc-label-row">
+              <label for="monthWageOverrideInput" class="qc-label">この月の基本時給（任意変更可）</label>
+              <button type="button" id="resetMonthWageBtn" class="link-reset-btn" hidden>自動計算に戻す</button>
+            </div>
+            <div class="input-with-unit">
+              <input type="number" id="monthWageOverrideInput" min="0" max="50000" step="1" value="1650" />
+              <span class="unit-text">円 / 時</span>
+            </div>
+            <span class="qc-note" id="monthWageRuleHint">初期1,650円・毎年4/1に+50円（上限1,700円）</span>
+
+            <div class="toggle-box mt-sm">
+              <div class="toggle-box-text">
+                <span class="qc-label">時間帯別の割増賃金</span>
+                <span class="qc-note" id="premiumStatusHint">ON: ×1.00〜×1.45 を自動適用中</span>
+              </div>
+              <label class="switch" aria-label="時間帯別の割増賃金オンオフ">
+                <input type="checkbox" id="premiumEnabledToggle" checked />
+                <span class="switch-slider"></span>
+                <span class="switch-state" id="premiumSwitchLabel">ON</span>
+              </label>
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="quick-config-block">
+            <div class="qc-label-row">
+              <span class="qc-label">基本の交通費（1勤務＝1往復）</span>
+              <button type="button" id="resetDefaultTransportBtn" class="link-reset-btn">基本値に戻す</button>
+            </div>
+            <div class="transport-route-grid">
+              <label class="field">
+                <span>区間メモ</span>
+                <input type="text" id="transportRouteInput" value="津田沼ー船橋" placeholder="津田沼ー船橋" maxlength="30" />
+              </label>
+              <label class="field">
+                <span>片道運賃（任意）</span>
+                <div class="input-with-unit">
+                  <input type="number" id="transportOneWayInput" min="0" max="50000" step="1" value="199" />
+                  <span class="unit-text">円</span>
+                </div>
+              </label>
+            </div>
+            <div class="transport-calc-pill" id="transportRoundTripPreview">
+              1回の勤務につき1往復: <strong>398円</strong>（片道199円×2）
+            </div>
+
+            <label class="field mt-sm">
+              <span>この月の追加・調整交通費（任意・±円）</span>
+              <div class="input-with-unit">
+                <input type="number" id="monthExtraTransportInput" step="1" value="0" placeholder="0" />
+                <span class="unit-text">円</span>
+              </div>
+            </label>
+            <span class="qc-note">※各日のシフト編集画面から、勤務1回ごとの交通費も個別に変更できます。</span>
+          </div>
+        </section>
+
+        <!-- 月間集計カード -->
+        <section class="card summary-card" aria-labelledby="monthSummaryTitle">
+          <h3 id="monthSummaryTitle" class="card-title">
+            <span id="summaryMonthName">12月</span>の集計結果
+          </h3>
+          <div class="month-total-box">
+            <span class="month-total-label" id="monthTotalBoxLabel">計算上の総支給見込額（給与＋交通費）</span>
+            <strong class="month-total-amount" id="monthTotalPay">¥0</strong>
+            <div class="month-subtotals">
+              <span>給与: <strong id="monthWageSubtotal">¥0</strong></span>
+              <span>交通費: <strong id="monthTransportSubtotal">¥0</strong></span>
+            </div>
+            <span class="month-total-exact" id="monthExactPay"></span>
+          </div>
+
+          <div class="actual-pay-box empty" id="actualPayBox">
+            <div class="actual-pay-header">
+              <label for="monthActualPayInput" class="actual-pay-title">実際にもらった金額（実支給額）</label>
+              <button type="button" id="clearMonthActualPayBtn" class="link-reset-btn" hidden>未入力に戻す</button>
+            </div>
+            <div class="input-with-unit">
+              <input type="number" id="monthActualPayInput" min="0" max="10000000" step="1" placeholder="給与明細・振込額を入力（任意）" />
+              <span class="unit-text">円</span>
+            </div>
+            <span class="actual-diff-note" id="monthActualDiffText" hidden></span>
+          </div>
+
+          <dl class="stat-list">
+            <div class="stat-row">
+              <dt>出勤日数 / 勤務回数</dt>
+              <dd id="monthDaysAndShifts">0日 / 0回</dd>
+            </div>
+            <div class="stat-row">
+              <dt>総労働時間</dt>
+              <dd id="monthTotalHours">0時間00分</dd>
+            </div>
+            <div class="stat-row">
+              <dt>うち超勤（時間 / 給与）</dt>
+              <dd id="monthOvertimeText">0時間00分 / ¥0</dd>
+            </div>
+            <div class="stat-row">
+              <dt>適用基本時給</dt>
+              <dd id="monthBaseWageText">1,650円</dd>
+            </div>
+            <div class="stat-row">
+              <dt>交通費内訳</dt>
+              <dd id="monthTransportDetailText">¥0（0回）</dd>
+            </div>
+          </dl>
+
+          <hr class="divider" />
+
+          <h4 class="sub-heading">シフト種別ごとの回数・給与小計</h4>
+          <div id="shiftTypeBreakdown" class="breakdown-list">
+            <!-- JSで描画 -->
+          </div>
+
+          <hr class="divider" />
+
+          <h4 class="sub-heading">時間帯割増別の内訳</h4>
+          <div id="rateBandBreakdown" class="breakdown-list">
+            <!-- JSで描画 -->
+          </div>
+        </section>
+
+        <!-- 固定シフト＆割増ルール早見表 -->
+        <section class="card reference-card" aria-labelledby="refTitle">
+          <h3 id="refTitle" class="card-title">固定シフト単価・割増条件（<span id="refWageLabel">時給1,650円</span>時）</h3>
+          <div class="ref-table-wrap">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th>シフト</th>
+                  <th>時間</th>
+                  <th class="num">1回あたり</th>
+                </tr>
+              </thead>
+              <tbody id="shiftReferenceBody">
+                <!-- JSで描画 -->
+              </tbody>
+            </table>
+          </div>
+
+          <h4 class="sub-heading mt-md">時間帯割増テーブル</h4>
+          <div class="rate-chips" id="rateReferenceList">
+            <!-- JSで描画 -->
+          </div>
+        </section>
+
+        <!-- スマホ用：条件設定タブ内のデータ管理ショートカット -->
+        <section class="card mobile-only mobile-settings-extra-card">
+          <h3 class="card-title">データ出力・詳細ルール設定</h3>
+          <div class="btn-row">
+            <button type="button" id="mobileOpenFullSettingsBtn" class="primary-btn btn-sm">⚙ 昇給・端数・バックアップ管理を開く</button>
+            <button type="button" id="mobileSettingsCsvBtn" class="secondary-btn btn-sm">📊 CSV出力</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- 日別シフト詳細・任意時間入力モーダル (スマホではボトムシート表示) -->
+  <div class="modal-backdrop" id="dayModalBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dayModalTitle">
+      <div class="sheet-handle" aria-hidden="true"><div class="sheet-handle-bar"></div></div>
+      <div class="modal-header">
+        <div>
+          <h3 id="dayModalTitle" class="modal-title">2026年12月1日（火）のシフト編集</h3>
+          <p class="modal-subtitle" id="dayModalWageInfo">基本時給: 1,650円</p>
+        </div>
+        <button type="button" id="closeDayModalBtn" class="icon-btn" aria-label="閉じる">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-block modal-override-bar">
+          <div class="override-bar-title">追加する勤務の超勤・時給・割増・交通費（空欄で基本設定）</div>
+          <div class="override-fields-row">
+            <div class="field">
+              <span>超勤（固定シフト超過分）</span>
+              <div class="ot-input-row">
+                <div class="input-with-unit" style="width:92px;">
+                  <input type="number" id="modalOvertimeInput" min="0" max="720" step="1" value="0" placeholder="0" aria-label="超勤分数" />
+                  <span class="unit-text">分</span>
+                </div>
+                <button type="button" class="ot-quick-btn" data-ot-add="15">+15</button>
+                <button type="button" class="ot-quick-btn" data-ot-add="30">+30</button>
+                <button type="button" class="ot-quick-btn" data-ot-add="60">+60</button>
+                <button type="button" class="ot-quick-btn" data-ot-reset="1" title="0分にリセット">0</button>
+              </div>
+            </div>
+            <label class="field">
+              <span>この勤務の時給（任意）</span>
+              <div class="input-with-unit">
+                <input type="number" id="modalShiftWageInput" min="0" max="50000" step="1" placeholder="基本時給を使用" />
+                <span class="unit-text">円</span>
+              </div>
+            </label>
+            <label class="field">
+              <span>割増賃金</span>
+              <select id="modalPremiumModeSelect" aria-label="この勤務の割増賃金">
+                <option value="default">全体設定に従う</option>
+                <option value="on">この勤務はON</option>
+                <option value="off">この勤務はOFF (×1.00)</option>
+              </select>
+            </label>
+            <div class="field field-grow">
+              <span>この勤務の交通費（基本＝1往復）</span>
+              <div class="transport-override-row">
+                <select id="modalTransportModeSelect" aria-label="交通費モード">
+                  <option value="default">基本（1往復）</option>
+                  <option value="oneway">片道のみ</option>
+                  <option value="zero">なし（0円）</option>
+                  <option value="custom">金額を任意入力</option>
+                </select>
+                <div class="input-with-unit" id="modalCustomTransportWrap" hidden>
+                  <input type="number" id="modalShiftTransportInput" min="0" max="100000" step="1" value="398" />
+                  <span class="unit-text">円</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-block">
+          <h4 class="modal-label">1. 固定シフトをワンタップ追加</h4>
+          <div class="modal-preset-grid" id="modalPresetGrid">
+            <!-- JSで固定シフトボタン生成 -->
+          </div>
+        </div>
+
+        <div class="modal-block">
+          <h4 class="modal-label">2. 任意の時間を記入して追加</h4>
+          <form id="customShiftForm" class="custom-shift-form">
+            <div class="form-row">
+              <label class="field">
+                <span>開始時刻</span>
+                <input type="time" id="customStartInput" value="09:00" step="60" required />
+              </label>
+              <span class="range-sep">〜</span>
+              <label class="field">
+                <span>終了時刻</span>
+                <input type="time" id="customEndInput" value="14:00" step="60" required />
+              </label>
+              <label class="field field-memo">
+                <span>メモ（任意）</span>
+                <input type="text" id="customNoteInput" placeholder="延長・ヘルプ等" maxlength="20" />
+              </label>
+            </div>
+            <div class="custom-preview-bar">
+              <span id="customShiftPreview">5時間00分 / ¥8,250（＋交通費 ¥398）</span>
+              <button type="submit" class="primary-btn btn-sm">＋ 任意シフトを追加</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="modal-block">
+          <div class="registered-header">
+            <h4 class="modal-label">この日に登録済みのシフト（超勤・時給・交通費も編集可）</h4>
+            <strong id="dayModalTotal">合計: ¥0</strong>
+          </div>
+          <div id="dayRegisteredList" class="registered-list">
+            <!-- JSで登録済みシフトを表示 -->
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="clearDayShiftsBtn" class="danger-ghost-btn">この日のシフトを全削除</button>
+        <button type="button" id="doneDayModalBtn" class="primary-btn">完了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 回数で一括追加モーダル -->
+  <div class="modal-backdrop" id="bulkModalBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bulkModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="bulkModalTitle" class="modal-title">回数指定でシフトを一括追加</h3>
+          <p class="modal-subtitle">日付が未定でも、今月のシフト回数を入力して空いている日にまとめて配置・試算できます。</p>
+        </div>
+        <button type="button" id="closeBulkModalBtn" class="icon-btn" aria-label="閉じる">✕</button>
+      </div>
+      <form id="bulkAddForm">
+        <div class="modal-body">
+          <div class="bulk-grid" id="bulkInputsContainer">
+            <!-- JSで各固定シフトの回数入力欄を描画 -->
+          </div>
+          <div class="bulk-preview-box">
+            <span>追加分の合計見込:</span>
+            <strong id="bulkPreviewTotal">0回 / ¥0</strong>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancelBulkBtn" class="secondary-btn">キャンセル</button>
+          <button type="submit" class="primary-btn">この月に追加する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 設定・データ管理モーダル -->
+  <div class="modal-backdrop" id="settingsModalBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="settingsModalTitle" class="modal-title">時給設定・データ管理</h3>
+          <p class="modal-subtitle">4月1日の昇給基準年度や端数処理、バックアップを管理できます。</p>
+        </div>
+        <button type="button" id="closeSettingsModalBtn" class="icon-btn" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-block">
+          <h4 class="modal-label">基本時給・昇給ルール設定（任意変更可）</h4>
+          <div class="settings-two-col mt-sm">
+            <label class="field">
+              <span>初期基本時給（円）</span>
+              <input type="number" id="initialWageInput" min="0" max="50000" step="1" value="1650" />
+            </label>
+            <label class="field">
+              <span>毎年4月1日の自動昇給</span>
+              <select id="autoRaiseEnabledSelect">
+                <option value="true">有効（毎年4/1に自動アップ）</option>
+                <option value="false">無効（常に一定の基本時給）</option>
+              </select>
+            </label>
+          </div>
+          <div class="settings-two-col mt-sm" id="autoRaiseDetailGroup">
+            <label class="field">
+              <span>4月1日の昇給額（円）</span>
+              <input type="number" id="annualRaiseInput" min="0" max="10000" step="1" value="50" />
+            </label>
+            <label class="field">
+              <span>上限時給（円）</span>
+              <input type="number" id="maxWageInput" min="0" max="50000" step="1" value="1700" />
+            </label>
+          </div>
+          <label class="field mt-sm" id="baseFiscalYearField">
+            <span>初期時給の開始年度（基準年度）</span>
+            <select id="baseFiscalYearSelect"></select>
+          </label>
+          <div class="settings-two-col mt-sm">
+            <label class="field">
+              <span>時間帯別の割増賃金（×1.15〜×1.45）</span>
+              <select id="settingsPremiumSelect">
+                <option value="true">ON（時間帯割増を適用）</option>
+                <option value="false">OFF（全時間帯を一律 ×1.00 で計算）</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>1円未満の端数処理</span>
+              <select id="roundingModeSelect">
+                <option value="monthly_round">月合計で四捨五入（労基法原則・推奨）</option>
+                <option value="monthly_ceil">月合計で切り上げ</option>
+                <option value="monthly_floor">月合計で切り捨て</option>
+                <option value="shift_round">シフト1回ごとに四捨五入</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-block">
+          <h4 class="modal-label">基本交通費設定</h4>
+          <p class="help-text">基本は「津田沼ー船橋（片道199円）× 1勤務につき1往復（398円）」です。任意に変更できます。</p>
+          <div class="settings-two-col mt-sm">
+            <label class="field">
+              <span>基本区間名</span>
+              <input type="text" id="settingsRouteInput" value="津田沼ー船橋" maxlength="30" />
+            </label>
+            <label class="field">
+              <span>片道運賃（円）</span>
+              <input type="number" id="settingsOneWayInput" min="0" max="50000" step="1" value="199" />
+            </label>
+          </div>
+          <label class="field mt-sm">
+            <span>1回の勤務に対する基本支給</span>
+            <select id="settingsTripMultSelect">
+              <option value="2">1往復分（片道×2）※基本</option>
+              <option value="1">片道分（片道×1）</option>
+              <option value="0">支給なし（0円）</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="modal-block">
+          <h4 class="modal-label">データのバックアップ・CSV出力・復元</h4>
+          <p class="help-text">入力したデータはお使いのブラウザ（LocalStorage）に自動保存されます。CSV書き出しやJSONコピーによるバックアップ・端末間移行も可能です。</p>
+          <div class="btn-row mt-sm">
+            <button type="button" id="exportCsvBtn" class="secondary-btn">📊 CSV出力（スプレッドシート用）</button>
+            <button type="button" id="exportDataBtn" class="secondary-btn">JSON書き出し</button>
+            <button type="button" id="copyJsonBtn" class="secondary-btn">JSONをコピー</button>
+            <label class="secondary-btn file-btn">
+              JSONファイル読込
+              <input type="file" id="importDataInput" accept="application/json,.json" hidden />
+            </label>
+          </div>
+          <details class="paste-restore-details mt-sm" id="pasteJsonDetails">
+            <summary>テキスト貼り付けからJSONデータを復元する</summary>
+            <div class="paste-restore-body">
+              <textarea id="pasteJsonTextarea" rows="4" placeholder="コピーしたJSONデータをここに貼り付けてください"></textarea>
+              <button type="button" id="applyPasteJsonBtn" class="primary-btn btn-sm">貼り付けたデータを読み込む</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="modal-block">
+          <h4 class="modal-label">全データ初期化</h4>
+          <button type="button" id="resetAllDataBtn" class="danger-ghost-btn">保存されている全シフトをリセット</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="saveSettingsBtn" class="primary-btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- カスタム確認ダイアログ -->
+  <div class="modal-backdrop confirm-backdrop" id="confirmModalBackdrop" hidden>
+    <div class="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <div class="modal-header">
+        <h3 id="confirmModalTitle" class="modal-title">確認</h3>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMessage" class="confirm-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="confirmCancelBtn" class="secondary-btn">キャンセル</button>
+        <button type="button" id="confirmOkBtn" class="primary-btn danger-solid-btn">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- スマホ専用：固定ボトムタブナビゲーションバー (Figma Mobile Bottom Nav Set) -->
+  <nav class="mobile-bottom-nav mobile-only" id="mobileBottomNav" aria-label="スマホ画面切替">
+    <button type="button" class="mobile-nav-btn active" data-nav-tab="shift">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="18" rx="3" stroke="currentColor" stroke-width="2.1" />
+        <path d="M16 2V6M8 2V6M3 10H21" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+      </svg>
+      <span>シフト</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-nav-tab="monthly">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M18 20V10M12 20V4M6 20V14" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" />
+      </svg>
+      <span>月集計</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-nav-tab="annual">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 2L14.9 8.3L21.8 9.2L16.8 14L18 20.9L12 17.7L6 20.9L7.2 14L2.2 9.2L9.1 8.3L12 2Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" />
+      </svg>
+      <span>年間集計</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-nav-tab="settings">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+        <circle cx="9" cy="6" r="2" fill="var(--surface)" stroke="currentColor" stroke-width="2.1" />
+        <circle cx="15" cy="12" r="2" fill="var(--surface)" stroke="currentColor" stroke-width="2.1" />
+        <circle cx="10" cy="18" r="2" fill="var(--surface)" stroke="currentColor" stroke-width="2.1" />
+      </svg>
+      <span>条件設定</span>
+    </button>
+  </nav>
+
+  <!-- トースト通知コンテナ -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

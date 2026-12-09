@@ -1,0 +1,8 @@
+# macOS / Editor
+.DS_Store
+._*
+.vscode/
+.idea/
+
+# Local Figma mapping metadata (keep local only)
+/.figma/entity_refs.json
